@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}QuantumX - Dashboard{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0"><i class="bi bi-shield-lock-fill me-2"></i>QuantumX Dashboard</h3>
+            </div>
+            <div class="card-body">
+                <p class="lead mb-4">Post-Quantum Cryptography Software Package Verification Tool</p>
+                <p class="text-muted mb-4">
+                    QuantumX implements NIST-standardized Post-Quantum Cryptography (PQC) algorithms
+                    for quantum-resistant digital signatures. Protect your software packages against
+                    both classical and future quantum computer attacks.
+                </p>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <a href="/keys" class="btn btn-primary w-100 py-3">
+                            <i class="bi bi-key-fill d-block fs-3 mb-2"></i>
+                            <strong>Manage Keys</strong><br>
+                            <small>Generate PQC & Classical Keys</small>
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="/sign" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-pen-fill d-block fs-3 mb-2"></i>
+                            <strong>Sign Files</strong><br>
+                            <small>Digitally Sign Packages</small>
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="/verify" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-check-circle-fill d-block fs-3 mb-2"></i>
+                            <strong>Verify Signatures</strong><br>
+                            <small>Detect Tampering</small>
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="/benchmark" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-speedometer2 d-block fs-3 mb-2"></i>
+                            <strong>Benchmark</strong><br>
+                            <small>Performance Analysis</small>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card metric-card h-100 text-center">
+            <div class="metric-value" id="metric-algorithms">—</div>
+            <div class="metric-label">Supported Algorithms</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card metric-card h-100 text-center">
+            <div class="metric-value" id="metric-pqc">—</div>
+            <div class="metric-label">PQC Algorithms</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card metric-card h-100 text-center">
+            <div class="metric-value" id="metric-classical">—</div>
+            <div class="metric-label">Classical Algorithms</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card metric-card h-100 text-center">
+            <div class="metric-value" id="metric-standard">FIPS 204/205/206</div>
+            <div class="metric-label">NIST Standards</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-algorithm me-2"></i>Supported PQC Algorithms</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="algorithms-table">
+                        <thead>
+                            <tr>
+                                <th>Algorithm</th>
+                                <th>Family</th>
+                                <th>NIST Level</th>
+                                <th>Public Key</th>
+                                <th>Signature</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>About QuantumX</h5>
+            </div>
+            <div class="card-body">
+                <h6>Core Features</h6>
+                <ul class="list-unstyled">
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>NIST FIPS 204/205/206 Compliant</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>CRYSTALS-Dilithium (Primary)</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>FALCON (Alternative)</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>SPHINCS+ (Backup)</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Classical Comparison (RSA/ECDSA/EdDSA)</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Tampering Detection</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Key Revocation (CRL/OCSP)</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Performance Benchmarking</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Batch Verification</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Web & CLI Interfaces</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-terminal me-2"></i>Quick Start - CLI</h5>
+            </div>
+            <div class="card-body">
+                <pre><code># Install
+pip install quantumnx
+
+# Generate PQC key pair
+quantumnx key generate --algorithm Dilithium5 --output keypair.json
+
+# Sign a file
+quantumnx sign package.zip keypair.json
+
+# Verify signature
+quantumnx verify package.zip package.zip.sig keypair.json --exit-code
+
+# Run benchmarks
+quantumnx benchmark --pqc Dilithium2 Dilithium3 Dilithium5 --classical Ed25519 RSA-2048</code></pre>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function loadAlgorithms() {
+    try {
+        const response = await fetch('/api/algorithms');
+        const data = await response.json();
+
+        document.getElementById('metric-algorithms').textContent = data.pqc.length + data.classical.length;
+        document.getElementById('metric-pqc').textContent = data.pqc.length;
+        document.getElementById('metric-classical').textContent = data.classical.length;
+
+        const tbody = document.querySelector('#algorithms-table tbody');
+        data.pqc.forEach(alg => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><code>${alg.name}</code></td>
+                <td><span class="badge bg-primary algorithm-badge">${alg.type}</span></td>
+                <td><span class="badge bg-secondary">${alg.nist_level}</span></td>
+                <td>${alg.public_key_size} bytes</td>
+                <td>${alg.signature_size} bytes</td>
+                <td><span class="badge ${alg.recommended ? 'bg-success' : 'bg-info'}">${alg.recommended ? 'Recommended' : 'Available'}</span></td>
+            `;
+            tbody.appendChild(row);
+        });
+    } catch (e) {
+        console.error('Failed to load algorithms:', e);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadAlgorithms);
+</script>
+{% endblock %}

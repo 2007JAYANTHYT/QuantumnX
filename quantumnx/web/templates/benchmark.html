@@ -1,0 +1,410 @@
+{% extends "base.html" %}
+
+{% block title %}QuantumX - Performance Benchmark{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0"><i class="bi bi-speedometer2 me-2"></i>Performance Benchmark</h3>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Compare PQC and Classical algorithm performance across key generation, signing, and verification.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-sliders me-2"></i>Benchmark Configuration</h5>
+            </div>
+            <div class="card-body">
+                <form id="benchmark-form">
+                    <div class="mb-3">
+                        <label class="form-label">Iterations per Test</label>
+                        <input type="range" class="form-range" id="iterations" min="10" max="500" value="50" oninput="document.getElementById('iterations-value').textContent = this.value">
+                        <div class="d-flex justify-content-between">
+                            <small>10</small>
+                            <strong id="iterations-value">50</strong>
+                            <small>500</small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">PQC Algorithms</label>
+                        <div id="pqc-algorithms" class="row g-2"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Classical Algorithms</label>
+                        <div id="classical-algorithms" class="row g-2"></div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg" id="run-benchmark">
+                            <i class="bi bi-play-fill me-2"></i>Run Benchmark
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Live Progress</h5>
+            </div>
+            <div class="card-body">
+                <div id="benchmark-progress" class="d-none">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Overall Progress</span>
+                            <span id="overall-percent">0%</span>
+                        </div>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" id="overall-progress" role="progressbar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted" id="current-test">Preparing...</small>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar" id="test-progress" role="progressbar" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div id="benchmark-ready" class="text-center py-5">
+                    <i class="bi bi-speedometer2 fs-1 text-muted"></i>
+                    <p class="mt-2 text-muted">Configure benchmark and click Run</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-4" id="benchmark-results" class="d-none">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-bar-chart me-2"></i>Benchmark Results</h5>
+                <div>
+                    <button class="btn btn-sm btn-outline-success" onclick="downloadReport()">
+                        <i class="bi bi-download me-1"></i>Download Report
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="downloadJSON()">
+                        <i class="bi bi-file-code me-1"></i>Download JSON
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row g-4 mb-4">
+                    <div class="col-md-4">
+                        <div class="card metric-card text-center">
+                            <div class="metric-value text-primary" id="summary-total">—</div>
+                            <div class="metric-label">Algorithms Tested</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card metric-card text-center">
+                            <div class="metric-value text-success" id="summary-fastest-sign">—</div>
+                            <div class="metric-label">Fastest Signing</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card metric-card text-center">
+                            <div class="metric-value text-info" id="summary-smallest-sig">—</div>
+                            <div class="metric-label">Smallest Signature</div>
+                        </div>
+                    </div>
+                </div>
+
+                <ul class="nav nav-tabs" id="results-tabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="keygen-tab" data-bs-toggle="tab" data-bs-target="#keygen" role="tab">Key Generation</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="sign-tab" data-bs-toggle="tab" data-bs-target="#sign" role="tab">Signing</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="verify-tab" data-bs-toggle="tab" data-bs-target="#verify" role="tab">Verification</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="sizes-tab" data-bs-toggle="tab" data-bs-target="#sizes" role="tab">Key & Sig Sizes</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="report-tab" data-bs-toggle="tab" data-bs-target="#report" role="tab">Full Report</button>
+                    </li>
+                </ul>
+
+                <div class="tab-content mt-3" id="results-tab-content">
+                    <div class="tab-pane fade show active" id="keygen" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="keygen-table">
+                                <thead>
+                                    <tr>
+                                        <th>Algorithm</th>
+                                        <th>Type</th>
+                                        <th>Level</th>
+                                        <th>Mean (ms)</th>
+                                        <th>Median (ms)</th>
+                                        <th>P95 (ms)</th>
+                                        <th>Ops/sec</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="sign" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="sign-table">
+                                <thead>
+                                    <tr>
+                                        <th>Algorithm</th>
+                                        <th>Type</th>
+                                        <th>Level</th>
+                                        <th>Mean (ms)</th>
+                                        <th>Median (ms)</th>
+                                        <th>P95 (ms)</th>
+                                        <th>Ops/sec</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="verify" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="verify-table">
+                                <thead>
+                                    <tr>
+                                        <th>Algorithm</th>
+                                        <th>Type</th>
+                                        <th>Level</th>
+                                        <th>Mean (ms)</th>
+                                        <th>Median (ms)</th>
+                                        <th>P95 (ms)</th>
+                                        <th>Ops/sec</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="sizes" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="sizes-table">
+                                <thead>
+                                    <tr>
+                                        <th>Algorithm</th>
+                                        <th>Type</th>
+                                        <th>Level</th>
+                                        <th>Public Key</th>
+                                        <th>Private Key</th>
+                                        <th>Signature</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="report" role="tabpanel">
+                        <pre class="bg-dark text-light p-3 rounded" id="full-report">Run a benchmark to see the full report</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let benchmarkResults = null;
+
+async function loadAlgorithms() {
+    const response = await fetch('/api/algorithms');
+    const data = await response.json();
+
+    const pqcContainer = document.getElementById('pqc-algorithms');
+    const classicalContainer = document.getElementById('classical-algorithms');
+
+    data.pqc.forEach(alg => {
+        const div = document.createElement('div');
+        div.className = 'col-6 col-md-4';
+        div.innerHTML = `
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="pqc" value="${alg.name}" id="pqc-${alg.name.replace('+', 'p').replace('-', '_')}" ${alg.recommended ? 'checked' : ''}>
+                <label class="form-check-label small" for="pqc-${alg.name.replace('+', 'p').replace('-', '_')}">${alg.name} (L${alg.nist_level})</label>
+            </div>
+        `;
+        pqcContainer.appendChild(div);
+    });
+
+    data.classical.forEach(alg => {
+        const div = document.createElement('div');
+        div.className = 'col-6 col-md-4';
+        div.innerHTML = `
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="classical" value="${alg.name}" id="classical-${alg.name.replace('-', '_')}" ${['Ed25519', 'RSA-2048'].includes(alg.name) ? 'checked' : ''}>
+                <label class="form-check-label small" for="classical-${alg.name.replace('-', '_')}">${alg.name} (L${alg.nist_level})</label>
+            </div>
+        `;
+        classicalContainer.appendChild(div);
+    });
+}
+
+document.getElementById('benchmark-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const iterations = parseInt(document.getElementById('iterations').value);
+    const pqcAlgorithms = Array.from(document.querySelectorAll('input[name="pqc"]:checked')).map(cb => cb.value);
+    const classicalAlgorithms = Array.from(document.querySelectorAll('input[name="classical"]:checked')).map(cb => cb.value);
+
+    if (pqcAlgorithms.length === 0 && classicalAlgorithms.length === 0) {
+        alert('Please select at least one algorithm');
+        return;
+    }
+
+    await runBenchmark({ pqcAlgorithms, classicalAlgorithms, iterations });
+});
+
+async function runBenchmark(config) {
+    document.getElementById('benchmark-ready').classList.add('d-none');
+    document.getElementById('benchmark-progress').classList.remove('d-none');
+    document.getElementById('benchmark-results').classList.add('d-none');
+
+    const btn = document.getElementById('run-benchmark');
+    btn.disabled = true;
+
+    try {
+        const response = await fetch('/api/benchmark', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(config)
+        });
+
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.detail || 'Benchmark failed');
+        }
+
+        benchmarkResults = await response.json();
+        displayResults(benchmarkResults);
+    } catch (err) {
+        alert('Error: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        document.getElementById('benchmark-progress').classList.add('d-none');
+    }
+}
+
+function displayResults(results) {
+    document.getElementById('benchmark-results').classList.remove('d-none');
+
+    const data = results.results;
+    const algorithms = Object.keys(data);
+
+    document.getElementById('summary-total').textContent = algorithms.length;
+
+    // Find fastest signing
+    let fastestSign = null, fastestSignTime = Infinity;
+    let smallestSig = null, smallestSigSize = Infinity;
+
+    algorithms.forEach(name => {
+        const alg = data[name];
+        if (alg.sign && alg.sign.mean_ms < fastestSignTime) {
+            fastestSignTime = alg.sign.mean_ms;
+            fastestSign = name;
+        }
+        if (alg.signature_size > 0 && alg.signature_size < smallestSigSize) {
+            smallestSigSize = alg.signature_size;
+            smallestSig = name;
+        }
+    });
+
+    document.getElementById('summary-fastest-sign').textContent = fastestSign ? `${fastestSign} (${fastestSignTime.toFixed(2)}ms)` : '—';
+    document.getElementById('summary-smallest-sig').textContent = smallestSig ? `${smallestSig} (${smallestSigSize} bytes)` : '—';
+
+    // Populate tables
+    populateTable('keygen-table', data, 'keygen');
+    populateTable('sign-table', data, 'sign');
+    populateTable('verify-table', data, 'verify');
+    populateSizesTable('sizes-table', data);
+
+    document.getElementById('full-report').textContent = results.report;
+}
+
+function populateTable(tableId, data, operation) {
+    const tbody = document.querySelector(`#${tableId} tbody`);
+    tbody.innerHTML = '';
+
+    Object.entries(data).forEach(([name, alg]) => {
+        const op = alg[operation];
+        if (!op) return;
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td><code>${name}</code></td>
+            <td><span class="badge ${alg.algorithm_type === 'PQC' ? 'bg-success' : 'bg-info'}">${alg.algorithm_type}</span></td>
+            <td><span class="badge bg-secondary">${alg.security_level}</span></td>
+            <td>${op.mean_ms.toFixed(2)}</td>
+            <td>${op.median_ms.toFixed(2)}</td>
+            <td>${op.p95_ms.toFixed(2)}</td>
+            <td>${op.throughput_ops_sec.toFixed(1)}</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function populateSizesTable(tableId, data) {
+    const tbody = document.querySelector(`#${tableId} tbody`);
+    tbody.innerHTML = '';
+
+    Object.entries(data).forEach(([name, alg]) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td><code>${name}</code></td>
+            <td><span class="badge ${alg.algorithm_type === 'PQC' ? 'bg-success' : 'bg-info'}">${alg.algorithm_type}</span></td>
+            <td><span class="badge bg-secondary">${alg.security_level}</span></td>
+            <td>${alg.key_sizes.public_key || '—'}</td>
+            <td>${alg.key_sizes.private_key || '—'}</td>
+            <td>${alg.signature_size || '—'}</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function downloadReport() {
+    if (!benchmarkResults) return;
+    const blob = new Blob([benchmarkResults.report], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `quantumx_benchmark_${Date.now()}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function downloadJSON() {
+    if (!benchmarkResults) return;
+    const blob = new Blob([JSON.stringify(benchmarkResults, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `quantumx_benchmark_${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+document.addEventListener('DOMContentLoaded', loadAlgorithms);
+</script>
+{% endblock %}

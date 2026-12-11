@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block title %}QuantumX - Key Management{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0"><i class="bi bi-key-fill me-2"></i>Key Management</h3>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Generate and manage PQC and Classical cryptographic key pairs.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Generate New Key Pair</h5>
+            </div>
+            <div class="card-body">
+                <form id="generate-form">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Key Type</label>
+                            <select class="form-select" id="key-type" onchange="toggleAlgorithmOptions()">
+                                <option value="pqc">Post-Quantum (PQC)</option>
+                                <option value="classical">Classical</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Algorithm</label>
+                            <select class="form-select" id="algorithm-select"></select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Key ID (optional)</label>
+                        <input type="text" class="form-control" id="key-id" placeholder="Auto-generated if empty">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-key-fill me-2"></i>Generate Key Pair
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-download me-2"></i>Export Keys</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">Copy keys to clipboard or download as JSON</p>
+                <div class="mb-3">
+                    <label class="form-label">Public Key (Base64)</label>
+                    <div class="input-group">
+                        <textarea class="form-control key-display" id="public-key-output" rows="4" readonly placeholder="Generate a key first..."></textarea>
+                        <button class="btn btn-outline-secondary" type="button" onclick="copyToClipboard('public-key-output')">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Private Key (Base64) <span class="text-danger">⚠️ Keep Secret!</span></label>
+                    <div class="input-group">
+                        <textarea class="form-control key-display" id="private-key-output" rows="4" readonly placeholder="Generate a key first..."></textarea>
+                        <button class="btn btn-outline-secondary" type="button" onclick="copyToClipboard('private-key-output')">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-success" onclick="downloadKeys()">
+                        <i class="bi bi-download me-2"></i>Download as JSON
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i>Generated Keys History</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="keys-history">
+                        <thead>
+                            <tr>
+                                <th>Key ID</th>
+                                <th>Algorithm</th>
+                                <th>Type</th>
+                                <th>Public Key Size</th>
+                                <th>Private Key Size</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-upload me-2"></i>Import Existing Key Pair</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Key Type</label>
+                        <select class="form-select" id="import-key-type">
+                            <option value="pqc">Post-Quantum (PQC)</option>
+                            <option value="classical">Classical</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Algorithm</label>
+                        <select class="form-select" id="import-algorithm"></select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Key Pair JSON</label>
+                    <textarea class="form-control" id="import-json" rows="6" placeholder='{"algorithm": "Dilithium5", "public_key": "...", "private_key": "..."}'></textarea>
+                </div>
+                <button class="btn btn-info" onclick="importKeys()">
+                    <i class="bi bi-upload me-2"></i>Import Keys
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let generatedKeys = [];
+
+async function loadAlgorithms() {
+    const response = await fetch('/api/algorithms');
+    const data = await response.json();
+
+    const pqcSelect = document.getElementById('algorithm-select');
+    const classicalSelect = document.getElementById('import-algorithm');
+
+    data.pqc.forEach(alg => {
+        const opt = document.createElement('option');
+        opt.value = alg.name;
+        opt.textContent = `${alg.name} (Level ${alg.nist_level}) ${alg.recommended ? '★' : ''}`;
+        pqcSelect.appendChild(opt);
+    });
+
+    data.classical.forEach(alg => {
+        const opt = document.createElement('option');
+        opt.value = alg.name;
+        opt.textContent = `${alg.name} (Level ${alg.nist_level})`;
+        classicalSelect.appendChild(opt);
+    });
+
+    // Also populate import algorithm select
+    const importPqcSelect = document.getElementById('import-algorithm');
+    data.pqc.forEach(alg => {
+        const opt = document.createElement('option');
+        opt.value = alg.name;
+        opt.textContent = `${alg.name} (Level ${alg.nist_level})`;
+        importPqcSelect.appendChild(opt);
+    });
+    data.classical.forEach(alg => {
+        const opt = document.createElement('option');
+        opt.value = alg.name;
+        opt.textContent = `${alg.name} (Level ${alg.nist_level})`;
+        importPqcSelect.appendChild(opt);
+    });
+}
+
+function toggleAlgorithmOptions() {
+    const keyType = document.getElementById('key-type').value;
+    const algorithmSelect = document.getElementById('algorithm-select');
+    algorithmSelect.innerHTML = '';
+
+    if (keyType === 'pqc') {
+        // Already populated with PQC
+    } else {
+        // Populate with classical - we'll fetch again
+        loadAlgorithmsForType(keyType);
+    }
+}
+
+async function loadAlgorithmsForType(type) {
+    const response = await fetch('/api/algorithms');
+    const data = await response.json();
+    const select = document.getElementById('algorithm-select');
+    select.innerHTML = '';
+
+    const algs = type === 'pqc' ? data.pqc : data.classical;
+    algs.forEach(alg => {
+        const opt = document.createElement('option');
+        opt.value = alg.name;
+        opt.textContent = `${alg.name} (Level ${alg.nist_level})`;
+        select.appendChild(opt);
+    });
+}
+
+document.getElementById('generate-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const keyType = document.getElementById('key-type').value;
+    const algorithm = document.getElementById('algorithm-select').value;
+    const keyId = document.getElementById('key-id').value;
+
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating...';
+
+    try {
+        const endpoint = keyType === 'pqc' ? '/api/keys/generate' : '/api/keys/generate-classical';
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ algorithm, key_id: keyId || null })
+        });
+
+        if (!response.ok) throw new Error(await response.text());
+
+        const result = await response.json();
+        displayKeys(result);
+        addToHistory(result);
+    } catch (err) {
+        alert('Error: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-key-fill me-2"></i>Generate Key Pair';
+    }
+});
+
+function displayKeys(result) {
+    document.getElementById('public-key-output').value = result.public_key_b64;
+    document.getElementById('private-key-output').value = result.private_key_b64;
+}
+
+function addToHistory(result) {
+    const key = {
+        key_id: result.key_id,
+        algorithm: result.algorithm,
+        type: result.algorithm.startsWith('Dilithium') || result.algorithm.startsWith('Falcon') || result.algorithm.startsWith('SPHINCS') ? 'PQC' : 'Classical',
+        public_key_size: result.public_key_size,
+        private_key_size: result.private_key_size,
+        created: new Date().toLocaleString()
+    };
+    generatedKeys.unshift(key);
+    renderHistory();
+}
+
+function renderHistory() {
+    const tbody = document.querySelector('#keys-history tbody');
+    tbody.innerHTML = '';
+
+    generatedKeys.forEach((key, index) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td><code>${key.key_id}</code></td>
+            <td><span class="badge bg-primary">${key.algorithm}</span></td>
+            <td><span class="badge ${key.type === 'PQC' ? 'bg-success' : 'bg-info'}">${key.type}</span></td>
+            <td>${key.public_key_size} bytes</td>
+            <td>${key.private_key_size} bytes</td>
+            <td>${key.created}</td>
+            <td>
+                <button class="btn btn-sm btn-outline-primary" onclick="loadKeyToDisplay(${index})">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function loadKeyToDisplay(index) {
+    // In a real app, you'd store the full key data
+    alert('Key display from history would require storing private keys (not recommended for demo)');
+}
+
+function copyToClipboard(elementId) {
+    const textarea = document.getElementById(elementId);
+    textarea.select();
+    document.execCommand('copy');
+
+    const btn = event.target.closest('button');
+    const original = btn.innerHTML;
+    btn.innerHTML = '<i class="bi bi-check"></i>';
+    setTimeout(() => btn.innerHTML = original, 1000);
+}
+
+function downloadKeys() {
+    const pubKey = document.getElementById('public-key-output').value;
+    const privKey = document.getElementById('private-key-output').value;
+    const algorithm = document.getElementById('algorithm-select').value;
+
+    if (!pubKey || !privKey) {
+        alert('No keys to download');
+        return;
+    }
+
+    const data = {
+        algorithm: algorithm,
+        key_id: document.getElementById('key-id').value || `key_${Date.now()}`,
+        public_key: pubKey,
+        private_key: privKey,
+        created_at: new Date().toISOString()
+    };
+
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${data.key_id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function importKeys() {
+    const jsonText = document.getElementById('import-json').value;
+    try {
+        const data = JSON.parse(jsonText);
+        if (!data.public_key || !data.private_key) {
+            throw new Error('Invalid key format');
+        }
+        displayKeys(data);
+        addToHistory(data);
+        alert('Keys imported successfully!');
+    } catch (e) {
+        alert('Import failed: ' + e.message);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadAlgorithms);
+</script>
+{% endblock %}

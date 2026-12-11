@@ -1,0 +1,471 @@
+{% extends "base.html" %}
+
+{% block title %}QuantumX - Verify Signatures{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0"><i class="bi bi-check-circle-fill me-2"></i>Verify Signatures</h3>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Verify software package authenticity and detect tampering.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-file-earmark me-2"></i>File to Verify</h5>
+            </div>
+            <div class="card-body">
+                <div class="drop-zone" id="verify-file-drop-zone">
+                    <i class="bi bi-cloud-upload fs-1 text-muted mb-3"></i>
+                    <p class="mb-1"><strong>Drop file here</strong> or click to browse</p>
+                    <input type="file" id="verify-file-input" class="d-none" accept="*">
+                </div>
+                <div id="verify-file-info" class="mt-3 d-none">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-file-earmark fs-4 text-primary me-3"></i>
+                        <div>
+                            <div class="fw-medium" id="verify-file-name"></div>
+                            <div class="text-muted small" id="verify-file-size"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-file-earmark-lock me-2"></i>Signature File</h5>
+            </div>
+            <div class="card-body">
+                <div class="drop-zone" id="signature-drop-zone">
+                    <i class="bi bi-file-earmark-lock fs-1 text-muted mb-3"></i>
+                    <p class="mb-1"><strong>Drop .sig file here</strong> or click to browse</p>
+                    <input type="file" id="signature-input" class="d-none" accept=".sig,*">
+                </div>
+                <div id="signature-info" class="mt-3 d-none">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-file-earmark-lock fs-4 text-secondary me-3"></i>
+                        <div>
+                            <div class="fw-medium" id="signature-name"></div>
+                            <div class="text-muted small" id="signature-size"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-key me-2"></i>Public Key</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Key Type</label>
+                    <select class="form-select" id="verify-key-type" onchange="loadVerifyAlgorithms()">
+                        <option value="pqc">Post-Quantum (PQC)</option>
+                        <option value="classical">Classical</option>
+                        <option value="auto">Auto-detect</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Algorithm</label>
+                    <select class="form-select" id="verify-algorithm"></select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Public Key (Base64)</label>
+                    <textarea class="form-control key-display" id="verify-public-key" rows="3" placeholder="Paste public key here..."></textarea>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="verify-load-key-file">
+                    <label class="form-check-label" for="verify-load-key-file">Load from JSON key file</label>
+                </div>
+                <div id="verify-key-file-input" class="d-none mb-3">
+                    <input type="file" class="form-control" accept=".json" id="verify-key-file">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-search me-2"></i>Verify</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <button class="btn btn-primary btn-lg" id="verify-btn" disabled onclick="verifyFile()">
+                            <i class="bi bi-check-circle me-2"></i>Verify Signature
+                        </button>
+                        <button class="btn btn-outline-secondary ms-2" onclick="verifyBatch()" id="verify-batch-btn" disabled>
+                            <i class="bi bi-files me-2"></i>Batch Verify (Multiple Files)
+                        </button>
+                        <span class="text-muted ms-3" id="verify-status"></span>
+                    </div>
+                    <div id="verify-progress" class="d-none">
+                        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                        <span>Verifying...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-4" id="verify-result" class="d-none">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header" id="result-header">
+                <h5 class="mb-0"><i class="bi bi-shield-check me-2"></i>Verification Result</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="metric-card text-center">
+                            <div class="metric-value status-authentic fs-3" id="result-status">—</div>
+                            <div class="metric-label">Status</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="metric-card text-center">
+                            <div class="metric-value" id="result-algorithm">—</div>
+                            <div class="metric-label">Algorithm</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="metric-card text-center">
+                            <div class="metric-value" id="result-time">—</div>
+                            <div class="metric-label">Time (ms)</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="alert" id="result-message" role="alert"></div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">File Hash (SHA-256)</label>
+                        <code class="d-block p-2 bg-light rounded key-display" id="result-file-hash">—</code>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Signature Hash (SHA-256)</label>
+                        <code class="d-block p-2 bg-light rounded key-display" id="result-sig-hash">—</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Details</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm" id="verify-details">
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-4" id="batch-result" class="d-none">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-table me-2"></i>Batch Verification Results</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="batch-table">
+                        <thead>
+                            <tr>
+                                <th>File</th>
+                                <th>Status</th>
+                                <th>Algorithm</th>
+                                <th>File Hash</th>
+                                <th>Time (ms)</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let verifyFileData = null;
+let verifySignatureData = null;
+let batchFiles = [];
+let batchSignatures = [];
+
+async function loadVerifyAlgorithms() {
+    const keyType = document.getElementById('verify-key-type').value;
+    const response = await fetch('/api/algorithms');
+    const data = await response.json();
+    const select = document.getElementById('verify-algorithm');
+    select.innerHTML = '';
+
+    if (keyType === 'auto') {
+        const opt = document.createElement('option');
+        opt.value = 'auto';
+        opt.textContent = 'Auto-detect';
+        select.appendChild(opt);
+        return;
+    }
+
+    const algs = keyType === 'pqc' ? data.pqc : data.classical;
+    algs.forEach(alg => {
+        const opt = document.createElement('option');
+        opt.value = alg.name;
+        opt.textContent = `${alg.name} (Level ${alg.nist_level})`;
+        select.appendChild(opt);
+    });
+}
+
+function setupDropZone(zoneId, inputId, infoId, nameId, sizeId, onFile) {
+    const zone = document.getElementById(zoneId);
+    const input = document.getElementById(inputId);
+
+    zone.addEventListener('click', () => input.click());
+    zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('dragover'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) onFile(e.dataTransfer.files[0]);
+    });
+
+    input.addEventListener('change', (e) => {
+        if (e.target.files.length) onFile(e.target.files[0]);
+    });
+}
+
+function handleVerifyFile(file) {
+    verifyFileData = file;
+    document.getElementById('verify-file-name').textContent = file.name;
+    document.getElementById('verify-file-size').textContent = formatBytes(file.size);
+    document.getElementById('verify-file-info').classList.remove('d-none');
+    checkVerifyReady();
+}
+
+function handleSignatureFile(file) {
+    verifySignatureData = file;
+    document.getElementById('signature-name').textContent = file.name;
+    document.getElementById('signature-size').textContent = formatBytes(file.size);
+    document.getElementById('signature-info').classList.remove('d-none');
+    checkVerifyReady();
+}
+
+function checkVerifyReady() {
+    const hasFile = verifyFileData !== null;
+    const hasSig = verifySignatureData !== null;
+    const hasKey = document.getElementById('verify-public-key').value.trim() !== '';
+
+    document.getElementById('verify-btn').disabled = !(hasFile && hasSig && hasKey);
+}
+
+document.getElementById('verify-public-key').addEventListener('input', checkVerifyReady);
+
+document.getElementById('verify-load-key-file').addEventListener('change', (e) => {
+    document.getElementById('verify-key-file-input').classList.toggle('d-none', !e.target.checked);
+});
+
+document.getElementById('verify-key-file').addEventListener('change', async (e) => {
+    if (!e.target.files.length) return;
+    const file = e.target.files[0];
+    const text = await file.text();
+    try {
+        const data = JSON.parse(text);
+        document.getElementById('verify-public-key').value = data.public_key;
+        if (data.algorithm) {
+            document.getElementById('verify-algorithm').value = data.algorithm;
+            document.getElementById('verify-key-type').value = data.algorithm.startsWith('Dilithium') || data.algorithm.startsWith('Falcon') || data.algorithm.startsWith('SPHINCS') ? 'pqc' : 'classical';
+            await loadVerifyAlgorithms();
+            document.getElementById('verify-algorithm').value = data.algorithm;
+        }
+        checkVerifyReady();
+    } catch (err) {
+        alert('Invalid key file: ' + err.message);
+    }
+});
+
+async function verifyFile() {
+    if (!verifyFileData || !verifySignatureData) return;
+
+    const keyType = document.getElementById('verify-key-type').value;
+    const algorithm = document.getElementById('verify-algorithm').value;
+    const publicKey = document.getElementById('verify-public-key').value;
+
+    const formData = new FormData();
+    formData.append('file', verifyFileData);
+    formData.append('signature_b64', await fileToBase64(verifySignatureData));
+    formData.append('public_key_b64', publicKey);
+    formData.append('algorithm', algorithm);
+
+    const btn = document.getElementById('verify-btn');
+    const progress = document.getElementById('verify-progress');
+    const status = document.getElementById('verify-status');
+
+    btn.disabled = true;
+    btn.classList.add('d-none');
+    progress.classList.remove('d-none');
+    status.textContent = '';
+
+    try {
+        const endpoint = keyType === 'pqc' ? '/api/verify' : (keyType === 'classical' ? '/api/verify-classical' : '/api/verify-auto');
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.detail || 'Verification failed');
+        }
+
+        const result = await response.json();
+        displayResult(result);
+    } catch (err) {
+        alert('Error: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.classList.remove('d-none');
+        progress.classList.add('d-none');
+    }
+}
+
+function displayResult(result) {
+    document.getElementById('verify-result').classList.remove('d-none');
+    document.getElementById('batch-result').classList.add('d-none');
+
+    const isAuthentic = result.success;
+    const statusEl = document.getElementById('result-status');
+    const headerEl = document.getElementById('result-header');
+    const messageEl = document.getElementById('result-message');
+
+    statusEl.textContent = isAuthentic ? 'AUTHENTIC ✓' : 'TAMPERED ✗';
+    statusEl.className = 'metric-value ' + (isAuthentic ? 'status-authentic' : 'status-tampered') + ' fs-3';
+
+    headerEl.className = 'card-header ' + (isAuthentic ? 'bg-success' : 'bg-danger');
+
+    messageEl.className = 'alert ' + (isAuthentic ? 'alert-success' : 'alert-danger');
+    messageEl.textContent = result.message;
+
+    document.getElementById('result-algorithm').textContent = result.algorithm;
+    document.getElementById('result-time').textContent = result.verification_time_ms.toFixed(2);
+    document.getElementById('result-file-hash').textContent = result.file_hash;
+    document.getElementById('result-sig-hash').textContent = result.signature_hash || '—';
+
+    const tbody = document.querySelector('#verify-details tbody');
+    tbody.innerHTML = `
+        <tr><td>Algorithm</td><td><code>${result.algorithm}</code></td></tr>
+        <tr><td>Verification Time</td><td>${result.verification_time_ms.toFixed(2)} ms</td></tr>
+        <tr><td>File Hash</td><td><code>${result.file_hash}</code></td></tr>
+    `;
+}
+
+async function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
+async function verifyBatch() {
+    if (batchFiles.length === 0 || batchSignatures.length === 0) {
+        alert('Please add files and signatures for batch verification');
+        return;
+    }
+
+    const keyType = document.getElementById('verify-key-type').value;
+    const algorithm = document.getElementById('verify-algorithm').value;
+    const publicKey = document.getElementById('verify-public-key').value;
+
+    if (batchFiles.length !== batchSignatures.length) {
+        alert('Number of files and signatures must match');
+        return;
+    }
+
+    const formData = new FormData();
+    batchFiles.forEach(f => formData.append('files', f));
+    batchSignatures.forEach(f => formData.append('signatures', f));
+    formData.append('algorithm', algorithm);
+    formData.append('public_key_b64', publicKey);
+
+    const btn = document.getElementById('verify-batch-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying...';
+
+    try {
+        const response = await fetch('/api/verify/batch', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!response.ok) throw new Error('Batch verification failed');
+
+        const result = await response.json();
+        displayBatchResult(result);
+    } catch (err) {
+        alert('Error: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-files me-2"></i>Batch Verify';
+    }
+}
+
+function displayBatchResult(result) {
+    document.getElementById('verify-result').classList.add('d-none');
+    document.getElementById('batch-result').classList.remove('d-none');
+
+    const tbody = document.querySelector('#batch-table tbody');
+    tbody.innerHTML = '';
+
+    result.results.forEach(r => {
+        const row = document.createElement('tr');
+        row.className = r.success ? 'table-success' : 'table-danger';
+        row.innerHTML = `
+            <td>${r.filename}</td>
+            <td><span class="badge ${r.success ? 'bg-success' : 'bg-danger'}">${r.status}</span></td>
+            <td><code>${result.algorithm || 'N/A'}</code></td>
+            <td><code>${r.file_hash.substring(0, 16)}...</code></td>
+            <td>${r.verification_time_ms.toFixed(2)}</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function formatBytes(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+setupDropZone('verify-file-drop-zone', 'verify-file-input', 'verify-file-info', 'verify-file-name', 'verify-file-size', handleVerifyFile);
+setupDropZone('signature-drop-zone', 'signature-input', 'signature-info', 'signature-name', 'signature-size', handleSignatureFile);
+
+document.addEventListener('DOMContentLoaded', loadVerifyAlgorithms);
+</script>
+{% endblock %}

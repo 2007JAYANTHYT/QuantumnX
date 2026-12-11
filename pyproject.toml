@@ -1,0 +1,90 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quantumnx"
+version = "1.0.0"
+description = "Post-Quantum Cryptography Software Package Verification Tool"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [
+    {name = "QuantumX Team", email = "team@quantumnx.dev"}
+]
+keywords = ["post-quantum-cryptography", "pqc", "dilithium", "software-verification", "digital-signatures", "quantum-resistant"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security :: Cryptography",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "oqs>=0.9.0",           # liboqs Python bindings for PQC algorithms
+    "cryptography>=42.0.0", # Classical crypto (RSA, ECDSA) for comparison
+    "click>=8.1.0",         # CLI framework
+    "rich>=13.7.0",         # Beautiful terminal output
+    "tqdm>=4.66.0",         # Progress bars
+    "tabulate>=0.9.0",      # Table formatting
+    "pyyaml>=6.0.1",        # Config files
+]
+
+[project.optional-dependencies]
+web = [
+    "fastapi>=0.109.0",
+    "uvicorn>=0.27.0",
+    "jinja2>=3.1.0",
+    "python-multipart>=0.0.6",
+    "aiofiles>=23.2.0",
+]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pytest-asyncio>=0.23.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.8.0",
+    "pre-commit>=3.6.0",
+]
+
+[project.entry-points]
+console_scripts = [
+    "quantumnx = quantumnx.cli:main",
+    "qnx = quantumnx.cli:main",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["quantumnx*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --cov=quantumnx --cov-report=term-missing"
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM", "PIE", "T20", "PERF", "ARG", "PTH", "ERA", "PD", "PL", "TRY", "NPY", "RSE", "RET", "FLY", "INP", "ASYNC", "TCH"]
+ignore = ["S101", "S106", "B011", "ARG001", "ARG002"]
+
+[tool.black]
+line-length = 100
+target-version = ['py39']
+include = '\.pyi?$'
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+strict_optional = true
