@@ -17,7 +17,7 @@ from typing import Any, Literal
 
 from quantumnx.core.pqc_engine import PQCEngine, PQCAlgorithm, PQCKeyPair, SignatureResult
 from quantumnx.core.classical_engine import ClassicalEngine, ClassicalAlgorithm, ClassicalKeyPair, ClassicalSignatureResult
-from quantumnx.utils.exceptions import VerificationError, TamperingDetectedError
+from quantumnx.utils.exceptions import VerificationError, TamperingDetectedError, AlgorithmNotSupportedError
 
 
 class VerificationStatus(str, Enum):
@@ -135,10 +135,30 @@ class VerificationEngine:
             pqc_algorithm: Default PQC algorithm for verification
             classical_algorithm: Optional classical algorithm for comparison
         """
-        self.pqc_engine = PQCEngine(pqc_algorithm)
+        self._pqc_engine = None
+        self._pqc_algorithm = pqc_algorithm
         self.classical_engine = ClassicalEngine(classical_algorithm) if classical_algorithm else None
         self._default_pqc = pqc_algorithm
         self._default_classical = classical_algorithm
+
+    @property
+    def pqc_engine(self):
+        """Lazy-load PQC engine to handle missing liboqs gracefully."""
+        if self._pqc_engine is None:
+            try:
+                self._pqc_engine = PQCEngine(self._pqc_algorithm)
+            except AlgorithmNotSupportedError:
+                # Create a mock engine that raises clear errors
+                class MockPQCEngine:
+                    def __init__(self, alg):
+                        self.algorithm = alg
+                    def verify(self, *args, **kwargs):
+                        raise AlgorithmNotSupportedError(
+                            "PQC algorithms not available. liboqs not installed. "
+                            "Please install liboqs and liboqs-python for PQC support."
+                        )
+                self._pqc_engine = MockPQCEngine(self._pqc_algorithm)
+        return self._pqc_engine
 
     def verify_pqc(
         self,
@@ -368,7 +388,7 @@ class VerificationEngine:
         parallel: bool = False,
     ) -> list[VerificationResult]:
         """
-        Verify multiple files in batch.
+        Verify multiple files in batch using PQC.
 
         Args:
             file_signature_pairs: List of (file_path, signature_path) tuples
@@ -382,6 +402,32 @@ class VerificationEngine:
         results = []
         for file_path, sig_path in file_signature_pairs:
             result = self.verify_pqc(file_path, sig_path, public_key, algorithm)
+            results.append(result)
+        return results
+
+    def batch_verify_classical(
+        self,
+        file_signature_pairs: list[tuple[Path | str, Path | str]],
+        public_key: bytes,
+        algorithm: ClassicalAlgorithm | None = None,
+    ) -> list[VerificationResult]:
+        """
+        Verify multiple files in batch using classical algorithms.
+
+        Args:
+            file_signature_pairs: List of (file_path, signature_path) tuples
+            public_key: Public key to use for all verifications
+            algorithm: Classical algorithm to use
+
+        Returns:
+            List of VerificationResult objects
+        """
+        if not self.classical_engine:
+            raise VerificationError("No classical engine configured")
+        
+        results = []
+        for file_path, sig_path in file_signature_pairs:
+            result = self.verify_classical(file_path, sig_path, public_key, algorithm)
             results.append(result)
         return results
 
@@ -429,7 +475,7 @@ class VerificationEngine:
         ]
 
         for i, result in enumerate(results, 1):
-            status_icon = "✓" if result.is_secure else "✗"
+            status_icon = "[OK]" if result.is_secure else "[FAIL]"
             lines.extend([
                 f"\n[{i}] {status_icon} {result.file_path}",
                 f"    Status: {result.status.value} ({result.status.severity})",

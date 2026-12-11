@@ -17,9 +17,16 @@ import time
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
-import oqs
+try:
+    import oqs
+    # Check if this is the correct liboqs-python module
+    HAS_OQS = hasattr(oqs, 'get_enabled_sig_mechanisms') and hasattr(oqs, 'Signature')
+except ImportError:
+    oqs = None
+    HAS_OQS = False
+
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import utils
 
@@ -30,6 +37,28 @@ from quantumnx.utils.exceptions import (
     VerificationError,
     AlgorithmNotSupportedError,
 )
+
+
+class _MockOQS:
+    """Mock OQS module for when liboqs is not available."""
+    
+    @staticmethod
+    def get_enabled_sig_mechanisms() -> list:
+        return []
+    
+    class Signature:
+        def __init__(self, algorithm: str):
+            raise RuntimeError(
+                f"liboqs not available. Cannot use PQC algorithm '{algorithm}'. "
+                "Please install liboqs (https://github.com/open-quantum-safe/liboqs) "
+                "and liboqs-python to use Post-Quantum Cryptography algorithms. "
+                "Classical algorithms (RSA, ECDSA, EdDSA) are available as alternatives."
+            )
+
+
+# Use mock if oqs not available or wrong module
+if not HAS_OQS:
+    oqs = _MockOQS()
 
 
 class PQCAlgorithm(str, Enum):

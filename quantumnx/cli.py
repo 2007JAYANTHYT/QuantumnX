@@ -99,7 +99,7 @@ def print_result(result: VerificationResult) -> None:
     }
 
     color = status_colors.get(result.status, "white")
-    icon = "✓" if result.is_secure else "✗"
+    icon = "[OK]" if result.is_secure else "[FAIL]"
 
     console.print(f"\n[{color}]{icon} {result.status.value}[/{color}]")
     console.print(f"  File: {result.file_path}")
@@ -178,11 +178,11 @@ def key_generate(algorithm: str, output: str, key_id: str, show_private: bool):
             progress.update(task, completed=True)
 
         save_keypair(Path(output), keypair)
-        console.print(f"[green]✓[/green] Key pair saved to: {output}")
+        console.print(f"[green][OK][/green] Key pair saved to: {output}")
         print_keypair_info(keypair, show_private=show_private)
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         sys.exit(1)
 
 
@@ -204,11 +204,11 @@ def key_generate_classical(algorithm: str, output: str, key_id: str, show_privat
             progress.update(task, completed=True)
 
         save_keypair(Path(output), keypair)
-        console.print(f"[green]✓[/green] Key pair saved to: {output}")
+        console.print(f"[green][OK][/green] Key pair saved to: {output}")
         print_keypair_info(keypair, show_private=show_private)
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         sys.exit(1)
 
 
@@ -232,7 +232,7 @@ def key_info(key_file: str, show_private: bool):
         print_keypair_info(keypair, show_private=show_private)
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         sys.exit(1)
 
 
@@ -253,7 +253,7 @@ def key_list_algorithms():
                 alg.value,
                 str(alg.nist_level),
                 "Dilithium" if alg.is_dilithium else ("FALCON" if alg.is_falcon else "SPHINCS+"),
-                "✓" if alg.recommended else "",
+                "[OK]" if alg.recommended else "",
             )
         except Exception:
             pqc_table.add_row(alg.value, str(alg.nist_level), "Unknown", "")
@@ -308,14 +308,14 @@ def sign(file: str, key_file: str, output: str, algorithm: str):
             result = engine.sign_file(file_path, keypair.private_key, output_path)
             progress.update(task, completed=True)
 
-        console.print(f"[green]✓[/green] File signed successfully")
+        console.print(f"[green][OK][/green] File signed successfully")
         console.print(f"  Signature: {output_path}")
         console.print(f"  Algorithm: {result.algorithm.value}")
         console.print(f"  Signature Size: {result.signature_size} bytes")
         console.print(f"  Signing Time: {result.signing_time_ms:.2f} ms")
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         sys.exit(1)
 
 
@@ -348,14 +348,14 @@ def sign_classical(file: str, key_file: str, output: str, algorithm: str):
             result = engine.sign_file(file_path, keypair.private_key, output_path)
             progress.update(task, completed=True)
 
-        console.print(f"[green]✓[/green] File signed successfully (classical)")
+        console.print(f"[green][OK][/green] File signed successfully (classical)")
         console.print(f"  Signature: {output_path}")
         console.print(f"  Algorithm: {result.algorithm.value}")
         console.print(f"  Signature Size: {result.signature_size} bytes")
         console.print(f"  Signing Time: {result.signing_time_ms:.2f} ms")
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         sys.exit(1)
 
 
@@ -404,7 +404,7 @@ def verify(file: str, signature: str, pubkey: str, algorithm: str, output_json: 
             sys.exit(result.exit_code)
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         if exit_code:
             sys.exit(255)
         sys.exit(1)
@@ -448,7 +448,7 @@ def verify_classical(file: str, signature: str, pubkey: str, algorithm: str, out
             sys.exit(result.exit_code)
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         if exit_code:
             sys.exit(255)
         sys.exit(1)
@@ -481,7 +481,7 @@ def verify_auto(file: str, signature: str, pubkey: str, prefer_pqc: bool, output
             print_result(result)
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         sys.exit(1)
 
 
@@ -518,7 +518,7 @@ def batch_verify(manifest: str, pubkey: str, algorithm: str, output: str):
         console.print(f"\n[bold]Summary: {authentic}/{len(results)} files authentic[/bold]")
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         sys.exit(1)
 
 
@@ -564,7 +564,7 @@ def revoke_add(key_file: str, crl_file: str, reason: str, revoked_by: str, expir
             expires_at=expires,
         )
 
-        console.print(f"[green]✓[/green] Key revoked and added to CRL")
+        console.print(f"[green][OK][/green] Key revoked and added to CRL")
         console.print(f"  Key ID: {entry.key_id}")
         console.print(f"  Reason: {entry.reason.value}")
         console.print(f"  Revoked At: {entry.revoked_at}")
@@ -572,7 +572,7 @@ def revoke_add(key_file: str, crl_file: str, reason: str, revoked_by: str, expir
             console.print(f"  Expires At: {entry.expires_at}")
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         sys.exit(1)
 
 
@@ -598,15 +598,15 @@ def revoke_check(key_file: str, crl_file: str):
 
         if is_revoked:
             info = manager.get_revocation_info(keypair)
-            console.print(f"[red]✗ Key is REVOKED[/red]")
+            console.print(f"[red][FAIL] Key is REVOKED[/red]")
             console.print(f"  Reason: {info.reason.value if info else 'unknown'}")
             console.print(f"  Revoked At: {info.revoked_at if info else 'unknown'}")
             console.print(f"  Revoked By: {info.revoked_by if info else 'unknown'}")
         else:
-            console.print(f"[green]✓ Key is NOT revoked[/green]")
+            console.print(f"[green][OK] Key is NOT revoked[/green]")
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         sys.exit(1)
 
 
@@ -645,7 +645,7 @@ def revoke_list(crl_file: str, include_expired: bool):
         console.print(table)
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         sys.exit(1)
 
 
@@ -683,14 +683,14 @@ def benchmark(pqc: tuple, classical: tuple, iterations: int, output: str, report
         # Save outputs
         if output:
             engine.export_json(results, Path(output))
-            console.print(f"\n[green]✓[/green] JSON results saved to: {output}")
+            console.print(f"\n[green][OK][/green] JSON results saved to: {output}")
 
         if report:
             Path(report).write_text(report_text)
-            console.print(f"[green]✓[/green] Report saved to: {report}")
+            console.print(f"[green][OK][/green] Report saved to: {report}")
 
     except Exception as e:
-        console.print(f"[red]✗ Error:[/red] {e}")
+        console.print(f"[red][ERROR][/red] {e}")
         sys.exit(1)
 
 

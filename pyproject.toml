@@ -55,10 +55,7 @@ dev = [
 ]
 
 [project.entry-points]
-console_scripts = [
-    "quantumnx = quantumnx.cli:main",
-    "qnx = quantumnx.cli:main",
-]
+console_scripts = { "quantumnx" = "quantumnx.cli:main", "qnx" = "quantumnx.cli:main" }
 
 [tool.setuptools.packages.find]
 where = ["."]
